@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月度多介质能源计划优化系统</title>
+<style>
+/* ═══════════════════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d1117;color:#c9d1d9}
+.header{background:#161b22;border-bottom:1px solid #30363d;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.header h1{font-size:17px;font-weight:600;color:#58a6ff;white-space:nowrap}
+.header .subtitle{font-size:11px;color:#8b949e;white-space:nowrap}
+.header input[type=month]{padding:6px 10px;border:1px solid #30363d;border-radius:4px;font-size:13px;background:#0d1117;color:#c9d1d9}
+.header button{padding:7px 14px;border:1px solid #30363d;border-radius:4px;cursor:pointer;font-size:12px;font-weight:500;background:#21262d;color:#c9d1d9;transition:.15s}
+.header button:hover{background:#30363d}
+.btn-status{border-color:#1f6feb;color:#58a6ff}
+.btn-demo{border-color:#238636;color:#3fb950}
+.btn-all{border-color:#d29922;color:#d29922}
+.btn-dl{border-color:#a371f7;color:#a371f7}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+/* tabs */
+.tabs{display:flex;background:#161b22;border-bottom:1px solid #30363d;overflow-x:auto;padding:0 16px}
+.tabs button{flex-shrink:0;padding:10px 12px;border:none;background:transparent;cursor:pointer;font-size:12px;color:#8b949e;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s;position:relative}
+.tabs button:hover{color:#c9d1d9}
+.tabs button.active{color:#58a6ff;border-bottom-color:#58a6ff;font-weight:600}
+.tab-badge{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:middle;background:#484f58}
+.tab-badge.done{background:#3fb950}
+.tab-badge.warn{background:#d29922}
+.tab-badge.running{background:#58a6ff;animation:pulse .8s infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+/* main */
+.main{max-width:1400px;margin:0 auto;padding:20px 16px}
+.module{display:none;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:24px;margin-bottom:0}
+.module.active{display:block}
+.module h2{font-size:18px;margin-bottom:4px;color:#58a6ff}
+.module p.desc{color:#8b949e;font-size:13px;margin-bottom:16px}
+.note{color:#8b949e;font-size:12px;font-style:italic;margin-top:12px;padding:8px 12px;background:#0d1117;border-left:3px solid #30363d;border-radius:0 4px 4px 0}
+.warn-box{display:none;background:#1e1900;border:1px solid #d29922;border-radius:4px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#d29922}
+.warn-box.show{display:block}
+
+.mod-actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.mod-actions button{padding:6px 14px;border:1px solid #30363d;border-radius:4px;cursor:pointer;font-size:12px;background:#21262d;color:#c9d1d9}
+.btn-run{border-color:#1f6feb;color:#58a6ff;background:#0d1117}
+.btn-load{border-color:#30363d;color:#8b949e}
+.btn-export{border-color:#238636;color:#3fb950;background:#0d1117}
+
+.status-bar{display:inline-flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px}
+.status-ok{color:#3fb950}.status-err{color:#f85149}.status-run{color:#d29922}.status-pending{color:#484f58}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid #30363d;border-top-color:#58a6ff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* KPI cards */
+.kpi-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.kpi-card{flex:1;min-width:110px;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:12px 14px;text-align:center}
+.kpi-card .kpi-val{font-size:22px;font-weight:700;color:#58a6ff}
+.kpi-card .kpi-label{font-size:11px;color:#8b949e;margin-top:4px}
+.kpi-card.ok .kpi-val{color:#3fb950}
+.kpi-card.warn .kpi-val{color:#d29922}
+.kpi-card.err .kpi-val{color:#f85149}
+
+/* section */
+.section-title{font-size:14px;font-weight:600;color:#c9d1d9;margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid #21262d}
+
+/* tables */
+table.data-tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.data-tbl th{background:#0d1117;border:1px solid #21262d;padding:5px 7px;text-align:left;position:sticky;top:0;color:#8b949e;font-weight:500}
+table.data-tbl td{border:1px solid #21262d;padding:4px 7px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.data-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.table-wrap{max-height:500px;overflow:auto;border:1px solid #30363d;border-radius:4px}
+
+/* filters */
+.filter-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;font-size:12px}
+.filter-row select{padding:4px 8px;border:1px solid #30363d;border-radius:4px;font-size:12px;background:#0d1117;color:#c9d1d9}
+
+/* errors */
+.error-box{display:none;background:#490202;border:1px solid #f85149;border-radius:4px;padding:10px 14px;margin-top:8px;font-size:12px;color:#f85149;white-space:pre-wrap;max-height:600px;overflow:auto}
+.error-box.show{display:block}
+
+/* result boxes */
+.result-box{display:none;margin-top:8px}
+.result-box.show{display:block}
+pre.json-out{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:12px;font-size:11px;overflow:auto;max-height:400px;color:#8b949e}
+
+/* scenario cards */
+.sc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sc-card{border:1px solid #30363d;border-radius:6px;padding:14px;background:#0d1117}
+.sc-card .sc-name{font-size:14px;font-weight:600;margin-bottom:4px}
+.sc-card .sc-desc{font-size:12px;color:#8b949e;margin-bottom:8px}
+.sc-card .sc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.sc-card .sc-badges span{padding:2px 8px;border-radius:10px;font-size:11px}
+.badge-pass{background:#04260e;color:#3fb950;border:1px solid #238636}
+.badge-fail{background:#490202;color:#f85149;border:1px solid #da3633}
+.badge-low{background:#0d1117;color:#8b949e;border:1px solid #30363d}
+.badge-med{background:#1e1900;color:#d29922;border:1px solid #9e6a03}
+.badge-high{background:#2a0404;color:#f85149;border:1px solid #da3633}
+.badge-crit{background:#330000;color:#ff7b72;border:1px solid #ff7b72}
+
+/* media cards */
+.media-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.media-card{border:1px solid #30363d;border-radius:6px;padding:14px;background:#0d1117}
+.media-card h4{font-size:14px;margin-bottom:8px}
+.media-card table{width:100%;font-size:12px}
+.media-card td{padding:3px 6px;border-bottom:1px solid #21262d}
+.media-card td:first-child{color:#8b949e}
+.media-card td:last-child{text-align:right;font-weight:500}
+
+/* collapsible */
+.collapse-btn{cursor:pointer;color:#8b949e;font-size:12px;margin-top:12px;display:inline-block;user-select:none}
+.collapse-btn:hover{color:#c9d1d9}
+.collapse-body{display:none;margin-top:8px}
+.collapse-body.show{display:block}
+
+/* conf badge */
+.conf-high{color:#3fb950}.conf-medium{color:#d29922}.conf-low{color:#f85149}
+.ok{color:#3fb950}.no{color:#f85149}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:1px 2px;background:#0d419d;color:#58a6ff;border:1px solid #1f6feb}
+.tag.warn-tag{background:#1e1900;color:#d29922;border:1px solid #9e6a03}
+.tag.err-tag{background:#2a0404;color:#f85149;border:1px solid #da3633}
+.tag.green{background:#04260e;color:#3fb950;border:1px solid #238636}
+.tag.gray{background:#0d1117;color:#8b949e;border:1px solid #30363d}
+
+/* template cards */
+.tpl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tpl-card{border:1px solid #30363d;border-radius:6px;padding:12px;background:#0d1117;text-align:center}
+.tpl-card .tpl-name{font-size:12px;color:#8b949e;margin-bottom:6px;word-break:break-all}
+.tpl-card .tpl-icon{font-size:20px;margin-bottom:4px}
+.tpl-card .tpl-rows{font-size:18px;font-weight:700;color:#58a6ff}
+.tpl-card .tpl-size{font-size:11px;color:#8b949e}
+.tpl-card .tpl-time{font-size:10px;color:#484f58;margin-top:2px}
+.tpl-card.missing .tpl-icon{opacity:.3}
+.tpl-card.missing .tpl-rows{color:#f85149}
+
+/* pipeline */
+.pipeline{display:flex;flex-direction:column;gap:6px}
+.pipeline-step{padding:6px 10px;border-radius:4px;background:#0d1117;font-size:12px;color:#c9d1d9}
+.step-status{padding:1px 6px;border-radius:3px;font-size:11px;margin-right:6px;font-weight:500}
+
+/* extra utils */
+.bold{font-weight:700 !important}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>月度多介质能源计划优化系统</h1>
+  <span class="subtitle">指标预算生成 · 月量换算 · 能源平衡 · 去向优化 · 指标反算 · 可执行率评价</span>
+  <input type="month" id="monthPicker" value="2026-07">
+  <button class="btn-status" onclick="checkStatus()" id="btnStatus">检查状态</button>
+  <button class="btn-demo" onclick="generateDemo()" id="btnDemo">生成 Demo 数据</button>
+  <button class="btn-all" onclick="runAll()" id="btnAll">一键运行完整流程</button>
+  <button class="btn-dl" onclick="downloadExcel()" id="btnDl" disabled>下载 Excel</button>
+  <span id="headerNote" style="font-size:11px;color:#484f58"></span>
+</div>
+
+<div class="tabs" id="tabs">
+<button class="active" data-tab="templates">数据模板<span class="tab-badge" id="badge-templates"></span></button>
+<button data-tab="rule">规则触发<span class="tab-badge" id="badge-rule"></span></button>
+<button data-tab="baseline">预算指标基准<span class="tab-badge" id="badge-baseline"></span></button>
+<button data-tab="quantity">指标到月量换算<span class="tab-badge" id="badge-quantity"></span></button>
+<button data-tab="balance">煤气电力平衡<span class="tab-badge" id="badge-balance"></span></button>
+<button data-tab="optimize">能源去向优化<span class="tab-badge" id="badge-optimize"></span></button>
+<button data-tab="optimized_indicators">优化后指标反算<span class="tab-badge" id="badge-optimized_indicators"></span></button>
+<button data-tab="scenario">场景可执行率<span class="tab-badge" id="badge-scenario"></span></button>
+<button data-tab="export">报告导出<span class="tab-badge" id="badge-export"></span></button>
+</div>
+
+<!-- ═══════════════ 管线（runAll 运行时显示）═══════════════ -->
+<div id="pipelineBox" style="display:none;margin:0 16px;padding:14px 16px;background:#161b22;border:1px solid #30363d;border-bottom:none;">
+  <div style="font-size:14px;font-weight:600;color:#c9d1d9;margin-bottom:10px">管道执行进度</div>
+  <div class="pipeline" id="pipeline"></div>
+  <div id="pipelineErrors" style="margin-top:8px"></div>
+</div>
+
+<div class="main">
+
+<!-- ═══════ 1. 数据模板 ═══════ -->
+<section class="module active" id="mod-templates">
+  <h2>数据模板</h2>
+  <p class="desc">企业真实数据后续只需按这 7 张 CSV 模板替换 data/demo/ 下文件，输出结果在 data/demo/output/ 下。前端不维护复杂配置，后端按模板读取数据并生成预算指标、月量、平衡、优化和导出报告。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="generateDemo()">生成 Demo 数据</button>
+    <button class="btn-load" onclick="checkStatus()">检查文件状态</button>
+  </div>
+  <div id="templatesStatus"></div>
+  <div id="result-templates" class="result-box"></div>
+  <div id="error-templates" class="error-box"></div>
+  <div id="raw-templates" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-templates')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 2. 规则触发 ═══════ -->
+<section class="module" id="mod-rule">
+  <h2>规则触发</h2>
+  <p class="desc">读取检修计划、价格合同、设备边界、生产计划，结合规则库生成工况标签、指标修正、硬约束、软惩罚和目标权重。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('rule')" id="btnRun-rule">运行</button>
+    <button class="btn-load" onclick="loadResultModule('rule')" id="btnLoad-rule">读取已有结果</button>
+  </div>
+  <div id="depWarn-rule" class="warn-box"></div>
+  <div id="status-rule" class="status-bar"></div>
+  <div id="result-rule" class="result-box"></div>
+  <div id="error-rule" class="error-box"></div>
+  <div id="raw-rule" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-rule')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 3. 预算指标基准 ═══════ -->
+<section class="module" id="mod-baseline">
+  <h2>预算指标基准</h2>
+  <p class="desc">基于 24 个月历史指标数据，生成各计划条目的预算指标基准（base_indicator）与合理区间。指标单位为 m³/t、kWh/t 等，不是月量。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('baseline')" id="btnRun-baseline">运行</button>
+    <button class="btn-load" onclick="loadResultModule('baseline')" id="btnLoad-baseline">读取已有结果</button>
+  </div>
+  <div id="depWarn-baseline" class="warn-box"></div>
+  <div id="status-baseline" class="status-bar"></div>
+  <div id="result-baseline" class="result-box"></div>
+  <div id="error-baseline" class="error-box"></div>
+  <div id="raw-baseline" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-baseline')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 4. 指标到月量换算 ═══════ -->
+<section class="module" id="mod-quantity">
+  <h2>指标到月量换算</h2>
+  <p class="desc">将预算指标按本月计划产量换算为能源月计划量。公式：月计划量 = 预算指标 × 对应产品月计划产量。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('quantity')" id="btnRun-quantity">运行</button>
+    <button class="btn-load" onclick="loadResultModule('quantity')" id="btnLoad-quantity">读取已有结果</button>
+  </div>
+  <div id="depWarn-quantity" class="warn-box"></div>
+  <div id="status-quantity" class="status-bar"></div>
+  <div id="result-quantity" class="result-box"></div>
+  <div id="error-quantity" class="error-box"></div>
+  <div id="raw-quantity" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-quantity')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 5. 煤气电力平衡 ═══════ -->
+<section class="module" id="mod-balance">
+  <h2>煤气电力平衡</h2>
+  <p class="desc">按 balance_role 归集 source/demand/sink，检查 BFG/COG/LDG 和电力平衡约束，计算可调度余量、放散上限与自给率。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('balance')" id="btnRun-balance">运行</button>
+    <button class="btn-load" onclick="loadResultModule('balance')" id="btnLoad-balance">读取已有结果</button>
+  </div>
+  <div id="depWarn-balance" class="warn-box"></div>
+  <div id="status-balance" class="status-bar"></div>
+  <div id="result-balance" class="result-box"></div>
+  <div id="error-balance" class="error-box"></div>
+  <div id="raw-balance" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-balance')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 6. 能源去向优化 ═══════ -->
+<section class="module" id="mod-optimize">
+  <h2>能源去向优化</h2>
+  <p class="desc">基于 dispatch_inputs 用 MILP 求解最优煤气分配、发电计划，输出决策变量、优化建议和优化后指标反算。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('optimize')" id="btnRun-optimize">运行</button>
+    <button class="btn-load" onclick="loadResultModule('optimize')" id="btnLoad-optimize">读取已有结果</button>
+  </div>
+  <div id="depWarn-optimize" class="warn-box"></div>
+  <div id="status-optimize" class="status-bar"></div>
+  <div id="result-optimize" class="result-box"></div>
+  <div id="error-optimize" class="error-box"></div>
+  <div id="raw-optimize" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-optimize')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 7. 优化后指标反算（NEW）═══════ -->
+<section class="module" id="mod-optimized_indicators">
+  <h2>优化后指标反算</h2>
+  <p class="desc">将优化后的能源去向和月计划量反算为指标，与企业预算指标和历史合理区间对比。这是企业判断指标是否可接受的最终页面。</p>
+  <div class="mod-actions">
+    <button class="btn-load" onclick="loadResultModule('optimized_indicators')" id="btnLoad-optimized_indicators">读取已有结果</button>
+  </div>
+  <div id="depWarn-optimized_indicators" class="warn-box"></div>
+  <div id="status-optimized_indicators" class="status-bar"></div>
+  <div id="result-optimized_indicators" class="result-box"></div>
+  <div id="error-optimized_indicators" class="error-box"></div>
+  <div id="raw-optimized_indicators" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-optimized_indicators')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 8. 场景可执行率 ═══════ -->
+<section class="module" id="mod-scenario">
+  <h2>场景可执行率</h2>
+  <p class="desc">8 场景压力测试：低产量、低热值、高电价、65MW停机、高炉检修、冬季采暖、碳价暴涨、LNG暴跌。验证各场景下方案是否仍然可行。</p>
+  <div class="mod-actions">
+    <button class="btn-run" onclick="runModule('scenario')" id="btnRun-scenario">运行</button>
+    <button class="btn-load" onclick="loadResultModule('scenario')" id="btnLoad-scenario">读取已有结果</button>
+  </div>
+  <div id="depWarn-scenario" class="warn-box"></div>
+  <div id="status-scenario" class="status-bar"></div>
+  <div id="result-scenario" class="result-box"></div>
+  <div id="error-scenario" class="error-box"></div>
+  <div id="raw-scenario" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-scenario')">查看原始数据 ▾</span>
+</section>
+
+<!-- ═══════ 9. 报告导出 ═══════ -->
+<section class="module" id="mod-export">
+  <h2>报告导出</h2>
+  <p class="desc">生成 9 页 Excel 报告：计划基础、预算指标基准、指标到月量换算、煤气电力平衡、能源去向优化、优化建议、优化后指标反算、场景可执行率、规则触发记录。</p>
+  <div class="mod-actions">
+    <button class="btn-export" onclick="runExport()" id="btnRun-export">导出 Excel</button>
+    <button class="btn-load" onclick="downloadExcel()">下载 Excel</button>
+  </div>
+  <div id="depWarn-export" class="warn-box"></div>
+  <div id="status-export" class="status-bar"></div>
+  <div id="result-export" class="result-box"></div>
+  <div id="error-export" class="error-box"></div>
+  <div id="raw-export" class="collapse-body"></div>
+  <span class="collapse-btn" onclick="toggleCollapse('raw-export')">查看原始数据 ▾</span>
+</section>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// 全局状态
+// ═══════════════════════════════════════════════════════
+const state = {
+  month: "2026-07",
+  status: null,
+  results: { rule:null, baseline:null, quantity:null, balance:null,
+             optimize:null, recommendations:null, optimized_indicators:null, scenario:null },
+  moduleFiles: { rule:false, baseline:false, quantity:false, balance:false,
+                 optimize:false, scenario:false, excel:false, optimized_indicators:false },
+  running: false,
+  errors: {}
+};
+
+// ═══════════════════════════════════════════════════════
+// 依赖映射
+// ═══════════════════════════════════════════════════════
+const DEPS = {
+  rule:                  { deps:[],                                       label:"规则触发",       file:"rule_package_{month}.json" },
+  baseline:              { deps:[],                                       label:"预算指标基准",   file:"baseline_indicator_results_{month}.csv" },
+  quantity:              { deps:["baseline"],                             label:"月量换算",       file:"monthly_quantities_{month}.csv" },
+  balance:               { deps:["quantity","rule"],                      label:"煤气电力平衡",   file:"balance_result_{month}.json" },
+  optimize:              { deps:["balance","quantity","rule"],            label:"能源去向优化",   file:"optimization_result_{month}.json" },
+  scenario:              { deps:["balance","optimize","rule"],            label:"场景可执行率",   file:"scenario_analysis_result_{month}.json" },
+  export:                { deps:["rule","baseline","quantity","balance","optimize","scenario"], label:"报告导出", file:null },
+};
+
+const STEP_LABELS = { rule:"规则触发", baseline:"预算指标基准", quantity:"月量换算",
+  balance:"煤气电力平衡", optimize:"能源去向优化", scenario:"场景可执行率", export:"报告导出" };
+
+// ═══════════════════════════════════════════════════════
+// 通用工具
+// ═══════════════════════════════════════════════════════
+function getMonth(){return state.month}
+function esc(s){if(s==null)return"";return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fm(v,d){if(v!=null){const n=Number(v);return isNaN(n)?v:n.toFixed(d!=null?d:2)}return"-"}
+function fma(v,d){if(v!=null){const n=Number(v);if(isNaN(n))return v;return n.toLocaleString("en-US",{minimumFractionDigits:d!=null?d:0,maximumFractionDigits:d!=null?d:2})}return"-"}
+function pct(v,d){if(v!=null){const n=Number(v);return isNaN(n)?v:(n*100).toFixed(d!=null?d:0)+"%"}return"-"}
+
+function toggleCollapse(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.toggle("show");
+  const btn=el&&el.previousElementSibling;
+  if(btn&&btn.classList.contains("collapse-btn")){
+    btn.textContent=el.classList.contains("show")?"收起原始数据 ▴":"查看原始数据 ▾";
+  }
+}
+
+async function apiGet(url){const r=await fetch(url);return r.json()}
+async function apiPost(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  return r.json()
+}
+
+function showStatus(mod,text,cls){
+  const el=document.getElementById("status-"+mod);if(!el)return;
+  el.innerHTML=text;el.className="status-bar "+(cls||"");
+}
+function showError(mod,msg){
+  const el=document.getElementById("error-"+mod);if(!el)return;
+  el.textContent=msg;el.classList.add("show");
+  // 同时存到原始数据区，方便查看完整错误
+  const raw=document.getElementById("raw-"+mod);
+  if(raw){raw.innerHTML='<pre class="json-out" style="color:#f85149">'+esc(String(msg))+'</pre>';raw.classList.add("show")}
+  const btn=raw&&raw.previousElementSibling;
+  if(btn&&btn.classList.contains("collapse-btn")&&raw.classList.contains("show"))btn.textContent="查看完整错误 ▴";
+}
+function hideError(mod){
+  const el=document.getElementById("error-"+mod);if(!el)return;
+  el.classList.remove("show")
+}
+function clearResult(mod){
+  const el=document.getElementById("result-"+mod);if(!el)return;
+  el.innerHTML="";el.classList.remove("show")
+}
+function showDepWarn(mod,msg){
+  const el=document.getElementById("depWarn-"+mod);if(!el)return;
+  el.textContent=msg;el.classList.add("show")
+}
+function hideDepWarn(mod){
+  const el=document.getElementById("depWarn-"+mod);if(!el)return;
+  el.classList.remove("show")
+}
+
+function setAllButtonsDisabled(v){
+  state.running=v;
+  ["btnStatus","btnDemo","btnAll"].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=v});
+  ["rule","baseline","quantity","balance","optimize","scenario","export"].forEach(m=>{
+    const r=document.getElementById("btnRun-"+m);if(r)r.disabled=v;
+    const l=document.getElementById("btnLoad-"+m);if(l)l.disabled=v;
+  });
+  updateDownloadBtn();
+}
+
+// 通用表格渲染
+function makeTable(rows,cols,opts){
+  if(!rows||!rows.length)return "<p style='color:#8b949e;font-size:12px'>无数据</p>";
+  opts=opts||{};const c=cols||Object.keys(rows[0]);
+  let h='<div class="table-wrap"><table class="data-tbl"><thead><tr>';
+  if(opts.labels){
+    const m={};opts.labels.forEach((l,i)=>{m[c[i]]=l});
+    c.forEach(k=>h+='<th>'+esc(m[k]||k)+'</th>');
+  }else c.forEach(k=>h+='<th>'+esc(k)+'</th>');
+  h+='</tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+='<tr>';
+    c.forEach(k=>{
+      let v=r[k];
+      let tdClass="";let tdStyle="";
+      if(v!==null&&v!==undefined){
+        if(opts.formatters&&opts.formatters[k]){
+          const fr=opts.formatters[k](v,r);
+          v=fr.value!=null?fr.value:fr;tdClass=fr.cls||"";tdStyle=fr.style||"";
+        }else{
+          v=esc(String(v));
+        }
+        if(typeof v==="number")tdClass+=" num";
+      }else{v="";}
+      const styleAttr=tdStyle?' style="'+tdStyle+'"':'';
+      h+='<td class="'+tdClass+'"'+styleAttr+'>'+(v!=null?v:"")+'</td>';
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table></div>';return h
+}
+
+function storeRaw(mod,data){
+  const el=document.getElementById("raw-"+mod);
+  if(el)el.innerHTML='<pre class="json-out">'+esc(JSON.stringify(data,null,2))+'</pre>';
+}
+
+// 格式化器辅助
+function confBadge(v){
+  if(!v)return {value:"-"};
+  const cls={"high":"conf-high","medium":"conf-medium","low":"conf-low"};
+  return {value:v,cls:cls[v]||""};
+}
+function numFmt(v){if(v==null)return "-";return fma(v,2)}
+function pctFmt(v){return pct(v)}
+
+// ═══════════════════════════════════════════════════════
+// Tab 切换
+// ═══════════════════════════════════════════════════════
+document.getElementById("tabs").addEventListener("click",e=>{
+  const t=e.target.closest("button[data-tab]");if(!t)return;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.remove("active"));
+  t.classList.add("active");
+  document.querySelectorAll(".module").forEach(m=>m.classList.remove("active"));
+  const mod=document.getElementById("mod-"+t.dataset.tab);
+  if(mod)mod.classList.add("active");
+});
+
+// ═══════════════════════════════════════════════════════
+// 月份切换
+// ═══════════════════════════════════════════════════════
+function onMonthChange(){
+  state.month=document.getElementById("monthPicker").value;
+  state.results={rule:null,baseline:null,quantity:null,balance:null,optimize:null,recommendations:null,optimized_indicators:null,scenario:null};
+  state.moduleFiles={rule:false,baseline:false,quantity:false,balance:false,optimize:false,scenario:false,excel:false,optimized_indicators:false};
+  ["rule","baseline","quantity","balance","optimize","optimized_indicators","scenario","export"].forEach(m=>{
+    clearResult(m);hideError(m);hideDepWarn(m);
+    showStatus(m,'<span class="status-pending">切换月份，需重新检查...</span>',"status-pending");
+  });
+  updateNavStatus();updateDownloadBtn();checkStatus();
+}
+document.getElementById("monthPicker").addEventListener("change",onMonthChange);
+
+// ═══════════════════════════════════════════════════════
+// 状态检查
+// ═══════════════════════════════════════════════════════
+async function checkStatus(){
+  try{
+    showStatus("templates",'<span class="spinner"></span> 检查中...',"status-run");
+    const j=await apiGet("/api/status?month="+getMonth());
+    state.status=j;
+    renderTemplates(j);
+    applyStatusToModules(j);
+    updateNavStatus();updateDownloadBtn();
+  }catch(e){showError("templates","状态检查失败: "+e.message)}
+}
+
+function applyStatusToModules(j){
+  if(!j||!j.outputs)return;
+  const m=getMonth();
+  const fileMap={
+    rule:     "rule_package_"+m+".json",
+    baseline: "baseline_indicator_results_"+m+".csv",
+    baseline_legacy: "baseline_results_"+m+".csv",
+    quantity: "monthly_quantities_"+m+".csv",
+    balance:  "balance_result_"+m+".json",
+    optimize: "optimization_result_"+m+".json",
+    optimized_indicators: "optimized_indicators_"+m+".csv",
+    scenario: "scenario_analysis_result_"+m+".json",
+    export:   "monthly_energy_plan_optimization_"+m+".xlsx"
+  };
+  for(const [mod, fname] of Object.entries(fileMap)){
+    const info=j.outputs[fname];
+    const exists=info&&info.exists;
+    // baseline fallback
+    if(!exists&&mod==="baseline"&&fileMap.baseline_legacy){
+      const li=j.outputs[fileMap.baseline_legacy];
+      if(li&&li.exists){state.moduleFiles[mod]=true;}
+      else{state.moduleFiles[mod]=false;}
+    }else if(mod==="export"){state.moduleFiles.excel=exists;}
+    else{state.moduleFiles[mod]=exists;}
+
+    if(exists||(mod==="baseline"&&state.moduleFiles[mod])){
+      showStatus(mod,'<span class="status-ok">✓ 已有结果</span>',"status-ok");
+    }else if(mod==="export"){
+      showStatus(mod,'<span class="status-pending">尚未导出</span>',"status-pending");
+    }else{
+      showStatus(mod,'<span class="status-pending">未运行</span>',"status-pending");
+    }
+  }
+}
+
+function updateNavStatus(){
+  const mods=["templates","rule","baseline","quantity","balance","optimize","optimized_indicators","scenario","export"];
+  mods.forEach(m=>{
+    const badge=document.getElementById("badge-"+m);
+    if(!badge)return;
+    badge.className="tab-badge";
+    if(m==="templates"){
+      if(state.status&&state.status.inputs_ready)badge.classList.add("done");
+    }else if(m==="export"){
+      if(state.moduleFiles.excel)badge.classList.add("done");
+    }else{
+      if(state.moduleFiles[m])badge.classList.add("done");
+    }
+  });
+}
+
+function updateDownloadBtn(){
+  const btn=document.getElementById("btnDl");
+  const note=document.getElementById("headerNote");
+  if(state.moduleFiles.excel){btn.disabled=false;btn.title="下载 "+getMonth()+" 月 Excel";if(note)note.textContent="";}
+  else{btn.disabled=true;btn.title="请先导出 Excel";if(note)note.textContent="（Excel 尚未生成）";}
+}
+
+// ═══════════════════════════════════════════════════════
+// 前置依赖检查
+// ═══════════════════════════════════════════════════════
+function checkDeps(mod){
+  const cfg=DEPS[mod];if(!cfg)return{ok:false,msg:"未知模块"};
+  if(!cfg.deps.length)return{ok:true};
+  const missing=[];
+  cfg.deps.forEach(depMod=>{
+    if(!state.moduleFiles[depMod]){const lbl=STEP_LABELS[depMod]||depMod;missing.push(lbl);}
+  });
+  if(missing.length)return{ok:false,msg:"请先运行: "+missing.join("、")};
+  return{ok:true};
+}
+
+// ═══════════════════════════════════════════════════════
+// 模块映射
+// ═══════════════════════════════════════════════════════
+const MODULE_MAP={
+  rule:{run:"/api/run/rule",result:"/api/result/rule"},
+  baseline:{run:"/api/run/baseline",result:"/api/result/baseline"},
+  quantity:{run:"/api/run/quantity",result:"/api/result/quantity"},
+  balance:{run:"/api/run/balance",result:"/api/result/balance"},
+  optimize:{run:"/api/run/optimize",result:"/api/result/optimize"},
+  recommendations:{result:"/api/result/recommendations"},
+  optimized_indicators:{result:"/api/result/optimized_indicators"},
+  scenario:{run:"/api/run/scenario",result:"/api/result/scenario"},
+  export:{run:"/api/run/export",result:null}
+};
+
+const RENDERERS={
+  rule:renderRule,baseline:renderBaseline,quantity:renderQuantity,
+  balance:renderBalance,optimize:renderOptimize,
+  optimized_indicators:renderOptimizedIndicators,
+  scenario:renderScenario,export:renderExport
+};
+
+async function runModule(mod){
+  const cfg=MODULE_MAP[mod];if(!cfg||!cfg.run)return;
+  const depCheck=checkDeps(mod);
+  if(!depCheck.ok){showDepWarn(mod,"⚠ "+depCheck.msg);return;}
+  hideDepWarn(mod);
+  try{
+    hideError(mod);clearResult(mod);
+    setAllButtonsDisabled(true);
+    showStatus(mod,'<span class="spinner"></span> 运行中...',"status-run");
+    const j=await apiPost(cfg.run,{month:getMonth()});
+    setAllButtonsDisabled(false);
+    if(j.success){
+      const dur=j.duration_ms?" ("+j.duration_ms+"ms)":"";
+      showStatus(mod,'<span class="status-ok">✓ 运行成功'+dur+'</span>',"status-ok");
+      if(mod==="optimize"){
+        state.results.optimize=j.data.optimization_result||j.data;
+        state.results.recommendations=j.data.recommendations||[];
+        state.results.optimized_indicators=j.data.optimized_indicators||[];
+      }else{state.results[mod]=j.data;}
+      if(RENDERERS[mod])RENDERERS[mod](j.data,mod);else renderFallback(mod,j.data);
+      refreshModuleFile(mod,true);
+    }else{
+      showStatus(mod,'<span class="status-err">✗ 运行失败</span>',"status-err");
+      showError(mod,j.stderr||j.error||"未知错误");refreshModuleFile(mod,false);
+    }
+  }catch(e){setAllButtonsDisabled(false);showStatus(mod,'<span class="status-err">请求失败</span>',"status-err");showError(mod,e.message);refreshModuleFile(mod,false);}
+}
+
+// 读取已有结果（纯 result 模块也支持）
+async function loadResultModule(mod){
+  const cfg=MODULE_MAP[mod];if(!cfg||!cfg.result)return;
+  try{
+    hideError(mod);hideDepWarn(mod);clearResult(mod);
+    showStatus(mod,'<span class="spinner"></span> 读取中...',"status-run");
+    const j=await apiGet(cfg.result+"?month="+getMonth());
+    if(j.success){
+      showStatus(mod,'<span class="status-ok">✓ 已读取（未重新运行）</span>',"status-ok");
+      state.results[mod]=j.data;
+      if(RENDERERS[mod])RENDERERS[mod](j.data,mod);else renderFallback(mod,j.data);
+      refreshModuleFile(mod,true);
+    }else{
+      showStatus(mod,'<span class="status-err">✗ 无结果</span>',"status-err");
+      showError(mod,j.error||"结果文件不存在");refreshModuleFile(mod,false);
+    }
+  }catch(e){showStatus(mod,'<span class="status-err">请求失败</span>',"status-err");showError(mod,e.message);}
+}
+
+async function refreshModuleFile(mod,ok){
+  if(mod==="export"){state.moduleFiles.excel=ok}else{state.moduleFiles[mod]=ok}
+  updateNavStatus();updateDownloadBtn();
+  try{const j=await apiGet("/api/status?month="+getMonth());state.status=j;applyStatusToModules(j);updateNavStatus()}catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════
+// ──── 渲染函数 ────
+// ═══════════════════════════════════════════════════════
+
+function renderTemplates(j){
+  const el=document.getElementById("result-templates");if(!el)return;el.classList.add("show");
+  let html='';
+  if(j.inputs){
+    html+='<div class="tpl-cards">';
+    for(const[fname,info] of Object.entries(j.inputs)){
+      const missing=!info.exists;
+      html+='<div class="tpl-card'+(missing?' missing':'')+'">'
+        +'<div class="tpl-icon">'+(missing?'✗':'✓')+'</div>'
+        +'<div class="tpl-name">'+esc(fname)+'</div>'
+        +'<div class="tpl-rows">'+(info.rows||0)+' 行</div>'
+        +'<div class="tpl-size">'+(info.size_kb?info.size_kb+' KB':'-')+'</div>'
+        +'<div class="tpl-time">'+(info.modified_time||'')+'</div>'
+        +'</div>';
+    }
+    html+='</div>';
+  }
+  const allOk=j.inputs_ready;
+  showStatus("templates",allOk?'<span class="status-ok">✓ 基础文件就绪</span>'
+    :'<span class="status-err">✗ 部分基础文件缺失</span>',allOk?"status-ok":"status-err");
+  el.innerHTML=html;
+  storeRaw("templates",j);
+}
+
+async function generateDemo(){
+  try{
+    hideError("templates");setAllButtonsDisabled(true);
+    showStatus("templates",'<span class="spinner"></span> 正在生成...',"status-run");
+    const j=await apiPost("/api/generate_demo");
+    setAllButtonsDisabled(false);
+    if(j.success){
+      showStatus("templates",'<span class="status-ok">✓ Demo 数据生成成功</span>',"status-ok");
+      if(j.data&&j.data.files){state.status={inputs:j.data.files,inputs_ready:true};renderTemplates(state.status)}
+    }else{
+      showStatus("templates",'<span class="status-err">✗ 生成失败</span>',"status-err");showError("templates",j.stderr||j.error||"未知错误")
+    }
+  }catch(e){setAllButtonsDisabled(false);showStatus("templates",'<span class="status-err">请求失败</span>',"status-err");showError("templates",e.message);}
+}
+
+// ═══════════════════════════════════════════════════════
+// 中文映射
+// ═══════════════════════════════════════════════════════
+const SCENARIO_CN={"winter":"冬季采暖月","blast_furnace_maintenance":"高炉检修月","converter_maintenance":"转炉检修月",
+  "power_unit_maintenance":"机组检修","high_power_price":"高电价","high_lng_profit":"LNG收益高","normal":"正常生产月"};
+const VAR_CN={"x_BFG_power":"BFG送发电","x_BFG_flare":"BFG放散","x_BFG_storage":"BFG储存",
+  "x_COG_LNG":"COG送LNG","x_COG_power":"COG送发电","x_COG_flare":"COG放散","x_COG_storage":"COG储存",
+  "x_LDG_power":"LDG送发电","x_LDG_flare":"LDG放散","x_LDG_storage":"LDG储存",
+  "p_gen_65":"65MW机组发电","p_gen_80":"80MW机组发电","p_purchase":"外购电","p_sell":"上网电"};
+function cnVar(k){return VAR_CN[k]||k}
+function cnScen(k){return SCENARIO_CN[k]||k}
+
+// ═══════ 规则触发 ═══════
+function renderRule(d){
+  const el=document.getElementById("result-rule");if(!el)return;el.classList.add("show");
+  storeRaw("rule",d);let h='';
+  if(d.scenario_tags&&d.scenario_tags.length){
+    h+='<div class="section-title">场景标签</div><div style="margin-bottom:12px">';
+    d.scenario_tags.forEach(t=>{
+      const cn=cnScen(t);
+      const isWarn=t!=="normal";
+      h+='<span class="tag'+(isWarn?' warn-tag':'')+'">'+cn+'</span>';
+    });
+    h+='</div>';
+  }
+  if(d.item_adjustments&&d.item_adjustments.length){
+    h+='<div class="section-title">指标修正 item_adjustments</div>';
+    h+=makeTable(d.item_adjustments,["item_id","item_name","adjustment_factor","unit","reason"],
+      {labels:["条目ID","条目名称","修正系数","单位","修正原因"]});
+  }
+  if(d.hard_constraints&&d.hard_constraints.length){
+    h+='<div class="section-title">硬约束 hard_constraints</div>';
+    h+=makeTable(d.hard_constraints,["constraint_id","variable","type","value","unit","reason"],
+      {labels:["约束ID","变量","约束类型","数值","单位","原因"]});
+  }
+  if(d.soft_penalties&&d.soft_penalties.length){
+    h+'<div class="section-title">软惩罚 soft_penalties</div>';
+    h+=makeTable(d.soft_penalties,["penalty_id","type","item","penalty","unit","reason"],
+      {labels:["惩罚ID","类型","对象","惩罚权重","单位","原因"]});
+  }
+  if(d.objective_weights){
+    const ow=[];for(const[k,v] of Object.entries(d.objective_weights)){if(!k.startsWith("_"))ow.push({目标项:k,权重:v});}
+    if(ow.length){h+='<div class="section-title">目标权重 objective_weights</div>';h+=makeTable(ow,["目标项","权重"]);}
+  }
+  if(d.explanations&&d.explanations.length){
+    h+='<div class="section-title">规则说明</div>';
+    d.explanations.forEach(e=>h+='<p style="font-size:12px;color:#8b949e;margin:2px 0">• '+esc(e)+'</p>');
+  }
+  el.innerHTML=h||"<p style='color:#8b949e'>无规则包数据</p>";
+}
+
+// ═══════ 预算指标基准 ═══════
+function renderBaseline(d){
+  const el=document.getElementById("result-baseline");if(!el)return;el.classList.add("show");
+  storeRaw("baseline",d);
+  if(!Array.isArray(d)||!d.length){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+
+  const total=d.length;
+  const hasBase=d.filter(r=>r.base_indicator!=null||r.base_value!=null).length;
+  const high=d.filter(r=>r.confidence_level==="high").length;
+  const medium=d.filter(r=>r.confidence_level==="medium").length;
+  const low=d.filter(r=>r.confidence_level==="low").length;
+  const missingHist=d.filter(r=>r.data_status==="missing_history"||r.data_status==="insufficient_history").length;
+  const noNeed=d.filter(r=>r.data_status==="no_indicator_needed").length;
+  const adj=d.filter(r=>r.scenario_adjustment&&r.scenario_adjustment!=="").length;
+
+  let h='<div class="kpi-row">'
+    +'<div class="kpi-card"><div class="kpi-val">'+total+'</div><div class="kpi-label">总条目数</div></div>'
+    +'<div class="kpi-card ok"><div class="kpi-val">'+hasBase+'</div><div class="kpi-label">有预算指标</div></div>'
+    +'<div class="kpi-card ok"><div class="kpi-val">'+high+'</div><div class="kpi-label">高置信度</div></div>'
+    +'<div class="kpi-card warn"><div class="kpi-val">'+(medium+low)+'</div><div class="kpi-label">中低置信度</div></div>'
+    +'<div class="kpi-card err"><div class="kpi-val">'+missingHist+'</div><div class="kpi-label">缺少历史数据</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+noNeed+'</div><div class="kpi-label">无需指标</div></div>'
+    +'</div>';
+
+  const medias=[...new Set(d.map(r=>r.media).filter(Boolean))].sort();
+  const processes=[...new Set(d.map(r=>r.process).filter(Boolean))].sort();
+  const roles=[...new Set(d.map(r=>r.item_role).filter(Boolean))].sort();
+  h+='<div class="filter-row">'
+    +'介质 <select id="blMedia" onchange="filterBaseline()"><option value="">全部</option>'+medias.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>'
+    +'工序 <select id="blProcess" onchange="filterBaseline()"><option value="">全部</option>'+processes.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>'
+    +'角色 <select id="blRole" onchange="filterBaseline()"><option value="">全部</option>'+roles.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select>'
+    +'置信度 <select id="blConf" onchange="filterBaseline()"><option value="">全部</option>'
+    +'<option value="high">high</option><option value="medium">medium</option><option value="low">low</option></select>'
+    +'</div>';
+
+  // 列兼容新旧字段名
+  const cols=[
+    "item_id","item_name","media","process","category","base_product",
+    "indicator_unit","last_year_same_month_indicator","recent_3m_avg_indicator",
+    "advanced_indicator","p10_indicator","p50_indicator","p90_indicator",
+    "recommended_lower_indicator","recommended_upper_indicator","base_indicator",
+    "confidence_level","sample_count","scenario_adjustment","data_status","explanation"
+  ];
+  const altFallbacks={
+    "last_year_same_month_indicator":"last_year_same_month",
+    "recent_3m_avg_indicator":"recent_3m_avg",
+    "advanced_indicator":"advanced_value",
+    "p10_indicator":"p10","p50_indicator":"p50","p90_indicator":"p90",
+    "recommended_lower_indicator":"recommended_lower",
+    "recommended_upper_indicator":"recommended_upper",
+    "base_indicator":"base_value"
+  };
+  const labels=[
+    "条目ID","指标名称","介质","工序","类别","对应产品",
+    "指标单位","去年同期","近3月均值",
+    "先进值","P10","P50","P90",
+    "建议下限","建议上限","预算基准",
+    "置信度","样本数","场景修正","数据状态","说明"
+  ];
+
+  function getVal(r,k){let v=r[k];if((v==null||v==="")&&altFallbacks[k])v=r[altFallbacks[k]];return v;}
+
+  const fmt={
+    confidence_level:(v)=>confBadge(v),
+    data_status:(v)=>{
+      if(v==="missing_history")return {value:"缺少历史数据",cls:"conf-low"};
+      if(v==="no_indicator_needed")return {value:"无需指标",cls:"conf-medium"};
+      if(v==="insufficient_history")return {value:"历史不足",cls:"conf-low"};
+      return {value:esc(v)};
+    },
+    base_indicator:(v)=>({value:fma(v,3),cls:"num"}),
+    sample_count:(v)=>({value:v,cls:"num"}),
+    scenario_adjustment:(v)=>v?{value:v,cls:"tag warn-tag"}:{value:"-"},
+  };
+  // 数值字段格式
+  ["last_year_same_month_indicator","recent_3m_avg_indicator","advanced_indicator",
+   "p10_indicator","p50_indicator","p90_indicator",
+   "recommended_lower_indicator","recommended_upper_indicator"].forEach(k=>fmt[k]=(v)=>({value:fma(v,2),cls:"num"}));
+
+  h+='<div id="blTable">'+makeTable(d,cols,{labels:labels,formatters:fmt})+ '</div>';
+  el.innerHTML=h;
+  window._blData=d;window._blCols=cols;window._blLabels=labels;window._blFmt=fmt;window._blFallback=altFallbacks;
+}
+
+function filterBaseline(){
+  const d=window._blData;if(!d)return;
+  const media=(document.getElementById("blMedia")||{}).value||"";
+  const proc=(document.getElementById("blProcess")||{}).value||"";
+  const role=(document.getElementById("blRole")||{}).value||"";
+  const conf=(document.getElementById("blConf")||{}).value||"";
+  let rows=d;
+  if(media)rows=rows.filter(r=>r.media===media);
+  if(proc)rows=rows.filter(r=>r.process===proc);
+  if(role)rows=rows.filter(r=>r.item_role===role);
+  if(conf)rows=rows.filter(r=>r.confidence_level===conf);
+  document.getElementById("blTable").innerHTML=makeTable(rows,window._blCols,{labels:window._blLabels,formatters:window._blFmt});
+}
+
+// ═══════ 指标到月量换算 ═══════
+function renderQuantity(d){
+  const el=document.getElementById("result-quantity");if(!el)return;el.classList.add("show");
+  storeRaw("quantity",d);
+  if(!Array.isArray(d)||!d.length){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+  const sum={};
+  d.forEach(r=>{const m=r.media||"其他";const v=parseFloat(r.monthly_quantity||r.monthly_value||0)||0;sum[m]=(sum[m]||0)+v});
+  const nFallback=d.filter(r=>r.calculation_method==="fallback").length;
+  const nDispatch=d.filter(r=>r.calculation_method==="dispatch_to_optimize").length;
+  const nMissing=d.filter(r=>r.calculation_method==="missing").length;
+
+  let h='<div class="kpi-row">';
+  ["BFG","COG","LDG","电力","LNG"].forEach(m=>{
+    if(sum[m]!=null)h+='<div class="kpi-card"><div class="kpi-val">'+fma(sum[m],0)+'</div><div class="kpi-label">'+m+' 月量合计</div></div>';
+  });
+  h+='<div class="kpi-card warn"><div class="kpi-val">'+nFallback+'</div><div class="kpi-label">Fallback条目</div></div>';
+  h+='<div class="kpi-card err"><div class="kpi-val">'+nMissing+'</div><div class="kpi-label">缺失条目</div></div>';
+  h+='<div class="kpi-card"><div class="kpi-val">'+nDispatch+'</div><div class="kpi-label">由优化器决定</div></div>';
+  h+='</div>';
+
+  h+=makeTable(d,["item_id","item_name","media","process","category","base_product",
+    "base_indicator","indicator_unit","planned_month_output","output_unit",
+    "monthly_quantity","daily_quantity","quantity_unit",
+    "calculation_method","calculation_formula","confidence_level","warning"],
+    {labels:["条目ID","名称","介质","工序","类别","对应产品",
+      "预算指标","指标单位","产品月计划产量","产量单位",
+      "月计划量","日均量","月量单位",
+      "计算方法","计算公式","置信度","警告"],
+     formatters:{
+       monthly_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+       daily_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+       base_indicator:(v)=>({value:fma(v,3),cls:"num"}),
+       planned_month_output:(v)=>({value:fma(v,1),cls:"num"}),
+       confidence_level:(v)=>confBadge(v),
+       calculation_method:(v)=>{
+         if(v==="intensity_to_quantity")return {value:"指标×产量"};
+         if(v==="fallback")return {value:"默认值",cls:"tag warn-tag"};
+         if(v==="dispatch_to_optimize")return {value:"由优化器决定",cls:"tag gray"};
+         if(v==="given_production")return {value:"生产计划"};
+         if(v==="missing")return {value:"缺失",cls:"tag err-tag"};
+         return {value:esc(v)};
+       },
+       warning:(v)=>v?{value:'<span style="color:#d29922">⚠ '+esc(v)+'</span>'}:{value:""}
+     }});
+  h+='<div class="note">公式：月计划量 = 预算指标 × 对应产品月计划产量。balance_engine 读取 monthly_quantity 进行平衡校核。</div>';
+  el.innerHTML=h;
+}
+
+// ═══════ 煤气电力平衡 ═══════
+function renderBalance(d){
+  const el=document.getElementById("result-balance");if(!el)return;el.classList.add("show");
+  storeRaw("balance",d);
+  if(!d){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+  const gb=d.gas_balance||{};
+  const pb=d.power_balance||{};
+  const di=d.dispatch_inputs||{};
+  const dq=d.data_quality||{};
+  let h='';
+  // 煤气平衡
+  function gasCard(color,label,key){
+    const g=gb[key];if(!g)return'';
+    let c='<div class="media-card"><h4 style="color:'+color+'">'+label+'</h4><table>'
+      +'<tr><td>来源总量</td><td>'+fma(g.source_total,0)+' '+(g.unit||'m³/月')+'</td></tr>'
+      +'<tr><td>工序消耗</td><td>'+fma(g.process_demand_total,0)+' m³/月</td></tr>'
+      +'<tr><td>固定用户</td><td>'+fma(g.fixed_user_total,0)+' m³/月</td></tr>'
+      +'<tr><td>可调度余量</td><td style="color:#3fb950;font-weight:700">'+fma(g.available_for_dispatch,0)+' m³/月</td></tr>';
+    if(g.flare_limit!=null)c+='<tr><td>放散上限</td><td style="color:#f85149">'+fma(g.flare_limit,0)+' m³/月</td></tr>';
+    c+='</table>';
+    const bd=g.breakdown||[];
+    if(bd.length){
+      c+='<div style="margin-top:8px;font-size:11px;color:#8b949e">明细:</div>';
+      bd.forEach(i=>{
+        const roleCn={source:"来源",demand:"工序消耗",sink:"去向",storage:"储存",external:"外购/外售"};
+        c+='<div style="font-size:11px;margin:1px 0;display:flex;justify-content:space-between">'
+          +'<span>'+esc(i.item_id||"")+'</span>'
+          +'<span>'+fma(i.quantity,0)+' ('+(roleCn[i.role]||i.role)+')</span></div>';
+      });
+    }
+    c+='</div>';return c;
+  }
+  h+='<div class="media-cards">';
+  h+=gasCard("#58a6ff","BFG 高炉煤气","BFG");
+  h+=gasCard("#d29922","COG 焦炉煤气","COG");
+  h+=gasCard("#a371f7","LDG 转炉煤气","LDG");
+  h+='</div>';
+  // 电力平衡
+  if(Object.keys(pb).length){
+    h+='<div class="section-title">电力平衡</div>';
+    h+='<div class="media-cards"><div class="media-card"><h4 style="color:#3fb950">⚡ 电力</h4><table>'
+      +'<tr><td>总需求</td><td>'+fma(pb.total_demand_mwh,1)+' MWh/月</td></tr>'
+      +'<tr><td>固定发电(TRT+CDQ)</td><td>'+fma(pb.fixed_generation_mwh,1)+' MWh/月</td></tr>'
+      +'<tr><td>煤气发电潜力</td><td>'+fma(pb.gas_power_potential_mwh,1)+' MWh/月</td></tr>'
+      +'<tr><td>容量限制后</td><td>'+fma(pb.capped_gas_power_mwh,1)+' MWh/月</td></tr>'
+      +'<tr><td>优化前外购缺口</td><td style="color:#d29922">'+fma(pb.purchase_required_before_optimization_mwh,1)+' MWh/月</td></tr>'
+      +'<tr><td>自给率(优化前)</td><td style="color:#58a6ff">'+pct(pb.self_sufficiency_rate_before_optimization)+'</td></tr>'
+      +'</table></div></div>';
+    const dd=(pb.detail||{}).demand_breakdown_mwh;
+    if(dd&&Object.keys(dd).length){
+      h+='<div style="font-size:11px;color:#8b949e;margin-top:6px">需求明细: ';
+      for(const[k,v] of Object.entries(dd))h+=esc(k)+'='+fma(v,1)+' MWh  ';
+      h+='</div>';
+    }
+  }
+  // dispatch_inputs
+  if(Object.keys(di).length){
+    h+='<div class="section-title">dispatch_inputs（传递给优化器）</div>';
+    h+='<table class="data-tbl" style="max-width:500px"><tr><th>字段</th><th>值</th></tr>';
+    const diOrder=["gas_power_heat_rate","purchase_price","sell_price","lng_profit","storage_cost","co2_price","co2_factor","max_purchase","max_sell","max_65mw","max_80mw","min_65mw","min_80mw","max_flare_bfg","max_flare_ldg","max_lng","max_bfg_storage","max_cog_storage","max_ldg_storage"];
+    diOrder.forEach(k=>{if(di[k]!=null)h+='<tr><td>'+esc(k)+'</td><td>'+esc(String(di[k]))+'</td></tr>';});
+    for(const[k,v] of Object.entries(di)){if(!diOrder.includes(k))h+='<tr><td>'+esc(k)+'</td><td>'+esc(String(v))+'</td></tr>';}
+    h+='</table>';
+  }
+  // warnings
+  const w=(d.warnings||[]);
+  if(w.length){
+    h+='<div class="section-title">警告 <span style="color:#d29922;font-size:11px">('+w.length+' 条)</span></div>';
+    w.forEach(m=>h+='<div class="warn-box show" style="margin-bottom:4px">⚠ '+esc(typeof m==="string"?m:m.message||JSON.stringify(m))+'</div>');
+  }
+  // data_quality
+  if(Object.keys(dq).length){
+    h+='<div class="section-title">数据质量</div>';
+    h+='<table class="data-tbl" style="max-width:600px"><tr><th>检查项</th><th>状态</th><th>说明</th></tr>';
+    for(const[k,v] of Object.entries(dq)){
+      const ok=v===true||(v&&v.status==="ok");
+      h+='<tr><td>'+esc(k)+'</td><td style="color:'+(ok?'#3fb950':'#d29922')+'">'+(ok?'✓ 正常':'⚠ 异常')+'</td><td>'+esc(typeof v==="object"?v.detail||"":v)+'</td></tr>';
+    }
+    h+='</table>';
+  }
+  el.innerHTML=h||"<p style='color:#8b949e'>无平衡数据</p>";
+}
+
+// ═══════ 能源去向优化 ═══════
+function renderOptimize(d,mod){
+  const el=document.getElementById("result-optimize");if(!el)return;el.classList.add("show");
+  storeRaw("optimize",d);
+  if(!d){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+  let h='';
+  // KPI
+  const st=d.solver_status||d.status||"";
+  const obj=d.objective_value!=null?d.objective_value:d.obj_value;
+  h+='<div class="kpi-row">'
+    +'<div class="kpi-card '+(st==="optimal"||st==="feasible"?"ok":"err")+'"><div class="kpi-val">'+esc(st||"-")+'</div><div class="kpi-label">求解状态</div></div>'
+    +'<div class="kpi-card ok"><div class="kpi-val">'+fma(obj,2)+'</div><div class="kpi-label">目标函数值（成本·元）</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+fma(d.p_purchase||d.purchase_power,1)+'</div><div class="kpi-label">外购电 MWh</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+fma(d.p_sell||d.sell_power,1)+'</div><div class="kpi-label">上网电 MWh</div></div>'
+    +'</div>';
+
+  // 决策变量
+  const dvRaw=d.decision_variables||d.variables||d;
+  const gasVars={};const powVars={};let hasVar=false;
+  const varOrder=["x_BFG_power","x_BFG_flare","x_BFG_storage","x_COG_LNG","x_COG_power","x_COG_flare","x_COG_storage","x_LDG_power","x_LDG_flare","x_LDG_storage","p_gen_65","p_gen_80","p_purchase","p_sell"];
+  // 提取纯数值（决策变量可能是 {value, unit} 对象或纯数字）
+  function dvVal(obj){if(obj==null)return null;if(typeof obj==="number")return obj;return obj.value??null;}
+  varOrder.forEach(k=>{
+    let v=dvRaw[k];
+    if(v==null&&d.solution)v=dvVal(d.solution[k]);
+    const val=dvVal(v);
+    if(val!=null){hasVar=true;
+      if(k.startsWith("x_")){gasVars[k]=val}else{powVars[k]=val}
+    }
+  });
+  for(const[k,v] of Object.entries(dvRaw)){if(!varOrder.includes(k)){const val=dvVal(v);if(val!=null){hasVar=true;powVars[k]=val}}}
+
+  if(hasVar){
+    h+='<div class="section-title">⚙ 决策变量</div>';
+    // 煤气
+    if(Object.keys(gasVars).length){
+      h+='<div class="media-cards">';
+      Object.entries(gasVars).forEach(([k,v])=>{
+        const name=cnVar(k);let unit="m³/月";if(k.includes("storage"))unit="m³";if(k.includes("LNG"))unit="m³/月";
+        const color=k.includes("_flare")?"#f85149":k.includes("_storage")?"#d29922":k.includes("LNG")?"#a371f7":"#3fb950";
+        h+='<div class="media-card"><h4 style="color:'+color+'">'+name+'</h4><div style="font-size:22px;font-weight:700;color:'+color+'">'+fma(v,0)+'</div><div style="color:#8b949e;font-size:11px">'+unit+'</div></div>';
+      });
+      h+='</div>';
+    }
+    // 电力
+    if(Object.keys(powVars).length){
+      h+='<div class="media-cards" style="margin-top:8px">';
+      Object.entries(powVars).forEach(([k,v])=>{
+        const name=cnVar(k);const unit=(k==="p_purchase"||k==="p_sell"||k.startsWith("p_gen"))?"MWh/月":"";
+        const color=k==="p_purchase"?"#d29922":k==="p_sell"?"#3fb950":k.startsWith("p_gen")?"#58a6ff":"#c9d1d9";
+        h+='<div class="media-card"><h4 style="color:'+color+'">'+name+'</h4><div style="font-size:22px;font-weight:700;color:'+color+'">'+fma(v,1)+'</div><div style="color:#8b949e;font-size:11px">'+unit+'</div></div>';
+      });
+      h+='</div>';
+    }
+  }
+
+  // 经济汇总
+  const eco=d.economics||{};
+  if(Object.keys(eco).length){
+    h+='<div class="section-title">经济核算</div>';
+    h+='<div class="kpi-row">';
+    const ecoMap={net_cost:"净成本（元）",total_cost:"总成本（元）",gas_cost:"煤气成本（元）",power_cost:"电力成本（元）",lng_revenue:"LNG 收益（元）",sell_revenue:"上网收益（元）",purchase_cost:"购电成本（元）",co2_emission:"碳排（tCO₂）",co2_cost:"碳成本（元）"};
+    for(const[k,v] of Object.entries(eco)){if(typeof v==="number")h+='<div class="kpi-card"><div class="kpi-val">'+fma(v,1)+'</div><div class="kpi-label">'+(ecoMap[k]||k)+'</div></div>';}
+    h+='</div>';
+  }
+
+  // 越界摘要
+  if(d.out_of_range_count!=null){
+    h+='<div class="kpi-card '+(d.out_of_range_count>0?'err':'ok')+'" style="margin-bottom:16px"><div class="kpi-val">'+d.out_of_range_count+'</div><div class="kpi-label">指标越界条目</div></div>';
+  }
+
+  // 优化建议表
+  const recs=state.results.recommendations||d.recommendations||[];
+  if(recs.length){
+    h+='<div class="section-title">💡 优化建议（来自 recommendations_{month}.csv）</div>';
+    h+=makeTable(recs,["recommendation_id","media","target_item","recommendation_type","before_quantity","optimized_quantity","quantity_change","quantity_change_rate","before_indicator","optimized_indicator","indicator_change","indicator_unit","reason","economic_impact","carbon_impact","risk_impact","need_manual_confirm"],
+      {labels:["建议ID","介质","目标对象","类型","优化前月量","优化后月量","月量变化","变化率","优化前指标","优化后指标","指标变化","指标单位","原因","经济影响","碳影响","风险影响","需人工确认"],
+       formatters:{
+         before_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+         optimized_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+         quantity_change:(v)=>{const c=v>0?"#3fb950":v<0?"#f85149":"";return{value:fma(v,1),cls:"num",style:c?"color:"+c:""}},
+         quantity_change_rate:(v)=>({value:pct(v),cls:"num"}),
+         before_indicator:(v)=>({value:fma(v,3),cls:"num"}),
+         optimized_indicator:(v)=>({value:fma(v,3),cls:"num"}),
+         indicator_change:(v)=>{const c=v>0?"#3fb950":v<0?"#f85149":"";return{value:fma(v,3),cls:"num",style:c?"color:"+c:""}},
+         need_manual_confirm:(v)=>v?{value:"是",cls:"tag warn-tag"}:{value:"否",cls:"tag gray"}
+       }});
+  }
+
+  el.innerHTML=h||"<p style='color:#8b949e'>无优化数据</p>";
+}
+
+// ═══════ 优化后指标反算 ═══════
+function renderOptimizedIndicators(d){
+  const el=document.getElementById("result-optimized_indicators");if(!el)return;el.classList.add("show");
+  storeRaw("optimized_indicators",d);
+  if(!Array.isArray(d)||!d.length){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+
+  const total=d.length;
+  const within=d.filter(r=>r.is_within_range===true||r.is_within_range==="true"||r.is_within_range==="within").length;
+  const outOf=d.filter(r=>r.is_within_range===false||r.is_within_range==="false"||r.is_within_range==="out_of").length;
+  const notAppl=d.filter(r=>r.is_within_range==null||r.is_within_range==="n/a"||r.is_within_range==="no_indicator").length;
+  const missing=d.filter(r=>!r.optimized_indicator&&!r.optimized_quantity).length;
+  const needConfirm=d.filter(r=>r.need_manual_confirm===true||r.need_manual_confirm==="true"||r.need_manual_confirm==="是").length;
+  let avgRate=0;let nRate=0;
+  d.forEach(r=>{const v=parseFloat(r.indicator_change_rate);if(!isNaN(v)){avgRate+=v;nRate++;}});
+  if(nRate>0)avgRate=avgRate/nRate;
+
+  let h='<div class="kpi-row">'
+    +'<div class="kpi-card"><div class="kpi-val">'+total+'</div><div class="kpi-label">指标条目总数</div></div>'
+    +'<div class="kpi-card ok"><div class="kpi-val">'+within+'</div><div class="kpi-label">合理区间内</div></div>'
+    +'<div class="kpi-card err"><div class="kpi-val">'+outOf+'</div><div class="kpi-label">超出合理区间</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+notAppl+'</div><div class="kpi-label">不适用</div></div>'
+    +'<div class="kpi-card warn"><div class="kpi-val">'+missing+'</div><div class="kpi-label">缺少指标</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+pct(avgRate)+'</div><div class="kpi-label">平均变化率</div></div>'
+    +'<div class="kpi-card warn"><div class="kpi-val">'+needConfirm+'</div><div class="kpi-label">需人工确认</div></div>'
+    +'</div>';
+
+  h+=makeTable(d,["item_id","item_name","media","process","base_product",
+    "indicator_unit","quantity_unit","planned_month_output",
+    "before_indicator","before_quantity","optimized_quantity","optimized_indicator",
+    "indicator_change","indicator_change_rate",
+    "recommended_lower_indicator","recommended_upper_indicator","is_within_range","note"],
+    {labels:["条目ID","指标名称","介质","工序","对应产品",
+      "指标单位","月量单位","产品月计划产量",
+      "优化前指标","优化前月量","优化后月量","优化后指标",
+      "指标变化","指标变化率",
+      "建议下限","建议上限","合理区间","说明"],
+     formatters:{
+       before_indicator:(v)=>({value:fma(v,3),cls:"num"}),
+       optimized_indicator:(v)=>({value:fma(v,3),cls:"num bold"}),
+       before_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+       optimized_quantity:(v)=>({value:fma(v,1),cls:"num"}),
+       indicator_change:(v)=>{const c=v>0?"#3fb950":v<0?"#f85149":"";return{value:fma(v,3),cls:"num",style:c?"color:"+c:""}},
+       indicator_change_rate:(v)=>{if(v==null)return{value:"-"};const c=v>0?"#3fb950":v<0?"#f85149":"";return{value:pct(v),cls:"num",style:c?"color:"+c:""}},
+       planned_month_output:(v)=>({value:fma(v,1),cls:"num"}),
+       recommended_lower_indicator:(v)=>({value:fma(v,2),cls:"num"}),
+       recommended_upper_indicator:(v)=>({value:fma(v,2),cls:"num"}),
+       is_within_range:(v)=>{
+         if(v===true||v==="true"||v==="within")return{value:"合理 ✓",cls:"tag green"};
+         if(v===false||v==="false"||v==="out_of")return{value:"超限 ✗",cls:"tag err-tag"};
+         return{value:"不适用",cls:"tag gray"};
+       },
+       note:(v)=>v?{value:esc(v)}:{value:"-"}
+     }});
+  h+='<div class="note">本页将优化后的能源去向和月计划量反算为指标，与企业预算指标、历史合理区间对比。优化后指标（绿色加粗）是最终建议值。</div>';
+  el.innerHTML=h;
+}
+
+// ═══════ 场景可执行率 ═══════
+function renderScenario(d){
+  const el=document.getElementById("result-scenario");if(!el)return;el.classList.add("show");
+  storeRaw("scenario",d);
+  if(!d){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+
+  const scenarios=d.scenarios||d.results||[];
+  const total=scenarios.length||d.total_scenarios||0;
+  const passCount=scenarios.filter(s=>s.status==="pass"||s.executable===true||s.is_executable===true).length;
+  const failCount=scenarios.filter(s=>s.status==="fail"||s.executable===false||s.is_executable===false).length;
+  const highRisk=scenarios.filter(s=>s.risk_level==="high"||s.risk==="high").length;
+  const execRate=total?(passCount/total*100).toFixed(0)+"%" : "-";
+
+  let h='<div class="kpi-row">'
+    +'<div class="kpi-card '+(parseFloat(execRate)>=80?"ok":"warn")+'"><div class="kpi-val">'+execRate+'</div><div class="kpi-label">总体可执行率</div></div>'
+    +'<div class="kpi-card ok"><div class="kpi-val">'+passCount+'</div><div class="kpi-label">可执行场景</div></div>'
+    +'<div class="kpi-card"><div class="kpi-val">'+total+'</div><div class="kpi-label">总场景数</div></div>'
+    +'<div class="kpi-card err"><div class="kpi-val">'+highRisk+'</div><div class="kpi-label">高风险场景</div></div>'
+    +'<div class="kpi-card '+(failCount?"err":"ok")+'"><div class="kpi-val">'+failCount+'</div><div class="kpi-label">失败场景</div></div>'
+    +'</div>';
+
+  const riskBadge={"low":"badge-low","medium":"badge-med","high":"badge-high","critical":"badge-crit"};
+  const riskCn={"low":"低风险","medium":"中风险","high":"高风险","critical":"严重"};
+  const statusBadge={pass:"badge-pass",fail:"badge-fail",ok:"badge-pass",error:"badge-fail"};
+  const statusCn={pass:"可执行",fail:"不可执行",ok:"可执行",error:"不可执行"};
+
+  if(scenarios.length){
+    h+='<div class="sc-cards">';
+    scenarios.forEach(s=>{
+      const name=s.name||s.scenario_name||s.scenario_id||"未命名";
+      const desc=s.description||s.desc||"";
+      const status=s.status||(s.executable||s.is_executable?"pass":"fail");
+      const risk=s.risk_level||s.risk||"low";
+      const failedConstraints=s.failed_constraints||s.constraints_failed||[];
+      const kpiChanges=s.kpi_changes||s.kpi||{};
+      const indicatorChanges=s.indicator_changes||s.indicators||{};
+      const explanation=s.explanation||s.note||"";
+
+      h+='<div class="sc-card">'
+        +'<div class="sc-name">'+esc(name)+'</div>';
+      if(desc)h+='<div class="sc-desc">'+esc(desc)+'</div>';
+      h+='<div class="sc-badges">'
+        +'<span class="'+(statusBadge[status]||"badge-low")+'">'+(statusCn[status]||status)+'</span>'
+        +'<span class="'+(riskBadge[risk]||"badge-low")+'">'+(riskCn[risk]||risk)+'</span>'
+        +'</div>';
+      if(failedConstraints&&failedConstraints.length){
+        h+='<div style="font-size:11px;color:#f85149;margin-bottom:6px">失败约束: '+esc(failedConstraints.join(", "))+'</div>';
+      }
+      if(Object.keys(kpiChanges).length){
+        h+='<div style="font-size:11px;color:#8b949e;margin-bottom:4px">KPI变化:</div>';
+        for(const[k,v] of Object.entries(kpiChanges))h+='<div style="font-size:11px;margin:1px 0">'+esc(k)+': '+fma(v,2)+'</div>';
+      }
+      if(Object.keys(indicatorChanges).length){
+        h+='<div style="font-size:11px;color:#8b949e;margin-bottom:4px">指标变化:</div>';
+        for(const[k,v] of Object.entries(indicatorChanges))h+='<div style="font-size:11px;margin:1px 0">'+esc(k)+': '+fma(v,3)+'</div>';
+      }
+      if(explanation)h+='<div style="font-size:11px;color:#8b949e;margin-top:8px;font-style:italic">'+esc(explanation)+'</div>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }
+  el.innerHTML=h||"<p style='color:#8b949e'>无场景结果</p>";
+}
+
+// ═══════ 报告导出 ═══════
+function renderExport(d){
+  const el=document.getElementById("result-export");if(!el)return;el.classList.add("show");
+  storeRaw("export",d);
+  let h='';
+  h+='<div class="kpi-row">'
+    +'<div class="kpi-card"><div class="kpi-val">'+esc(getMonth())+'</div><div class="kpi-label">当前月份</div></div>';
+  // 检查各模块完成状态
+  const moduleCheck={rule:"规则触发",baseline:"预算指标基准",quantity:"月量换算",balance:"煤气电力平衡",optimize:"能源去向优化",optimized_indicators:"优化后指标反算",scenario:"场景可执行率"};
+  let doneCount=0;
+  for(const[m,label] of Object.entries(moduleCheck)){
+    const ok=state.moduleFiles[m];
+    if(ok)doneCount++;
+    h+='<div class="kpi-card '+(ok?'ok':'')+'"><div class="kpi-val" style="font-size:13px">'+(ok?'✓':'✗')+'</div><div class="kpi-label">'+label+'</div></div>';
+  }
+  h+='<div class="kpi-card ok"><div class="kpi-val">'+doneCount+'/7</div><div class="kpi-label">已完成模块</div></div>';
+  h+='</div>';
+
+  const excelInfo=d&&d.file_info?d.file_info:null;
+  if(excelInfo&&excelInfo.exists){
+    h+='<div style="margin:16px 0;padding:12px 16px;background:#04260e;border:1px solid #238636;border-radius:6px">'
+      +'<div style="font-size:14px;color:#3fb950;font-weight:600">✓ Excel 已生成</div>'
+      +'<div style="font-size:12px;color:#8b949e;margin-top:4px">文件: monthly_energy_plan_optimization_'+esc(getMonth())+'.xlsx</div>'
+      +'<div style="font-size:12px;color:#8b949e">大小: '+(excelInfo.size_kb||0)+' KB  |  行数: '+(excelInfo.rows||0)+'</div>'
+      +'</div>';
+  }else if(d){
+    h+='<div style="margin:16px 0;padding:12px 16px;background:#1e1900;border:1px solid #d29922;border-radius:6px">'
+      +'<div style="font-size:14px;color:#d29922">导出成功，但文件信息未返回</div>'
+      +'</div>';
+  }else{
+    h+='<div style="margin:16px 0;color:#8b949e;font-size:12px">尚未导出 Excel。请先运行前置模块，然后点击"导出 Excel"。</div>';
+  }
+  h+='<div class="note">Excel 包含 9 页：计划基础表、预算指标基准表、指标到月量换算表、煤气电力平衡表、能源去向优化表、优化建议表、优化后指标反算表、场景可执行率表、规则触发记录。</div>';
+  el.innerHTML=h;
+}
+
+// ═══════ 兜底渲染 ═══════
+function renderFallback(mod,data){
+  const el=document.getElementById("result-"+mod);if(!el)return;
+  el.classList.add("show");
+  storeRaw(mod,data);
+  if(!data){el.innerHTML="<p style='color:#8b949e'>无数据</p>";return}
+  if(Array.isArray(data)){
+    el.innerHTML=makeTable(data)||"<p style='color:#8b949e'>无数据</p>";
+  }else{
+    el.innerHTML='<pre class="json-out">'+esc(JSON.stringify(data,null,2))+'</pre>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// 一键运行完整流程
+// ═══════════════════════════════════════════════════════
+async function runAll(){
+  if(state.running)return;
+  if(!state.status||!state.status.inputs_ready){
+    showError("templates","请先生成 Demo 数据或检查基础文件");return;
+  }
+  const pipelineBox=document.getElementById("pipelineBox");
+  const pipelineEl=document.getElementById("pipeline");
+  const pipelineErrs=document.getElementById("pipelineErrors");
+  if(!pipelineBox||!pipelineEl)return;
+
+  setAllButtonsDisabled(true);
+  pipelineBox.style.display="block";
+  pipelineEl.innerHTML="";
+  pipelineErrs.innerHTML="";
+
+  const steps=["rule","baseline","quantity","balance","optimize","scenario","export"];
+  const labels={rule:"规则触发",baseline:"预算指标基准",quantity:"月量换算",balance:"煤气电力平衡",optimize:"能源去向优化",scenario:"场景可执行率",export:"报告导出"};
+
+  steps.forEach(s=>{
+    pipelineEl.innerHTML+='<div class="pipeline-step" id="pipe-'+s+'"><span class="step-status status-pending">待运行</span> '+labels[s]+'</div>';
+  });
+
+  try{
+    const j=await apiPost("/api/run/all",{month:getMonth()});
+    setAllButtonsDisabled(false);
+
+    if(j.success&&j.steps){
+      j.steps.forEach((s,i)=>{
+        const stepKey=steps[i];if(!stepKey)return;
+        const el_step=document.getElementById("pipe-"+stepKey);
+        const dur=s.duration_ms?" ("+s.duration_ms+"ms)":"";
+        if(s.status==="success"){
+          if(el_step)el_step.innerHTML='<span class="step-status status-ok">✓ 成功'+dur+'</span> '+labels[stepKey];
+          // 缓存结果
+          if(s.data){
+            if(stepKey==="optimize"){
+              state.results.optimize=s.data.optimization_result||s.data;
+              state.results.recommendations=s.data.recommendations||[];
+              state.results.optimized_indicators=s.data.optimized_indicators||[];
+            }else{state.results[stepKey]=s.data;}
+          }
+          refreshModuleFile(stepKey,true);
+        }else{
+          if(el_step)el_step.innerHTML='<span class="step-status status-err">✗ 失败'+dur+'</span> '+labels[stepKey];
+          if(s.error){pipelineErrs.innerHTML+='<div class="error-box show" style="margin-top:4px">'+esc(labels[stepKey])+': '+esc(s.error)+'</div>';}
+          refreshModuleFile(stepKey,false);
+        }
+      });
+      showStatus("templates",'<span class="status-ok">✓ 管道完成</span>',"status-ok");
+      // 刷新全部状态
+      await checkStatus();
+      // 自动读取各模块当前页结果
+      const activeTab=document.querySelector("#tabs button.active");
+      if(activeTab){const tab=activeTab.dataset.tab;if(RENDERERS[tab]&&state.results[tab])RENDERERS[tab](state.results[tab],tab);}
+    }else{
+      if(j.steps){
+        j.steps.forEach((s,i)=>{
+          const stepKey=steps[i];if(!stepKey)return;
+          const el_step=document.getElementById("pipe-"+stepKey);
+          const dur=s.duration_ms?" ("+s.duration_ms+"ms)":"";
+          if(s.status==="success"){
+            if(el_step)el_step.innerHTML='<span class="step-status status-ok">✓ '+dur+'</span> '+labels[stepKey];
+          }else{
+            if(el_step)el_step.innerHTML='<span class="step-status status-err">✗ '+dur+'</span> '+labels[stepKey];
+            if(s.error)pipelineErrs.innerHTML+='<div class="error-box show">'+esc(s.error)+'</div>';
+          }
+        });
+      }
+      showStatus("templates",'<span class="status-err">✗ 管道失败</span>',"status-err");
+      showError("templates",j.error||"管道执行失败");
+    }
+  }catch(e){
+    setAllButtonsDisabled(false);
+    showStatus("templates",'<span class="status-err">请求失败</span>',"status-err");
+    showError("templates",e.message);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// 导出 / 下载
+// ═══════════════════════════════════════════════════════
+async function runExport(){
+  try{
+    hideError("export");clearResult("export");
+    setAllButtonsDisabled(true);
+    showStatus("export",'<span class="spinner"></span> 导出中...',"status-run");
+    const j=await apiPost("/api/run/export",{month:getMonth()});
+    setAllButtonsDisabled(false);
+    if(j.success){
+      showStatus("export",'<span class="status-ok">✓ 导出成功 ('+(j.duration_ms||"")+'ms)</span>',"status-ok");
+      state.moduleFiles.excel=true;updateNavStatus();updateDownloadBtn();
+      renderExport(j);
+    }else{
+      showStatus("export",'<span class="status-err">✗ 导出失败</span>',"status-err");
+      showError("export",j.stderr||j.error||"未知错误");
+    }
+  }catch(e){setAllButtonsDisabled(false);showStatus("export",'<span class="status-err">请求失败</span>',"status-err");showError("export",e.message);}
+}
+
+function downloadExcel(){
+  const m=getMonth();
+  window.open("/api/download/"+m,"_blank");
+}
+
+// ═══════════════════════════════════════════════════════
+// 初始化
+// ═══════════════════════════════════════════════════════
+window.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("monthPicker").value=getMonth();
+  checkStatus();
+});
+</script>
+</body>
+</html>

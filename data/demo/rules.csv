@@ -1,0 +1,15 @@
+﻿rule_id,rule_name,rule_type,media,scenario,trigger_condition,affected_items,affected_variables,constraint_type,lower_bound,upper_bound,penalty_weight,priority,explanation
+A-001,BFG低热值禁单独锅炉燃烧,hard,BFG,normal,BFG热值<2800 kJ/m³,gas_to_power_bfg,BFG_boiler_ratio_max,upper_bound,0,0,100,1,禁止BFG单独作为锅炉燃料，需混合COG提高热值至>2.8MJ/m³
+A-002,煤气柜高料位强制送电,soft,BFG,high_tank,BFG柜料位>80%,gas_to_power_bfg,elec_gen_total,lower_bound,0,0,50,2,增加送电厂煤气量20%，优先消纳余气，防止放散
+A-003,煤气柜低料位保护,hard,BFG,low_tank,BFG柜料位<15%,gas_flare_bfg,BFG_flare_ratio_max,upper_bound,0,0.005,80,1,禁止放散，提高缓冲要求至25%，保障安全
+A-004,BFG放散率控制,soft,BFG,normal,计划BFG放散率>2%,gas_flare_bfg,BFG_flare_ratio_max,upper_bound,0,0.02,30,2,调整电厂负荷或锅炉负荷，优先消纳BFG
+A-005,梯级利用优先原则,soft,COG,normal,COG用于低品位加热,"gas_rotary_cog,gas_rolling_cog",COG_boiler_ratio_min,lower_bound,0,0,20,3,优先将高热值COG用于高温工序，BFG用于发电
+A-006,COG提氢经济性校验,soft,COG,high_price,外售氢气价格>COG发电收益×1.2,gas_lng_cog,lng_production,lower_bound,0,0,15,4,经济性好时提高COG送PSA/LNG比例
+A-007,TRT发电优先,hard,电力,normal,高炉正常+TRT可用,elec_gen_trt,elec_gen_trt,lower_bound,0,288,80,1,TRT余压发电优先满负荷，不受其他约束限制
+B-001,高炉热风炉优先供气,hard,BFG,normal,高炉正常生产,gas_blast_bfg,gas_blast_BFG,lower_bound,0,0,100,1,热风炉BFG供气量不低于额定需求的95%
+C-001,机组最小负荷保护,hard,电力,normal,机组在线运行,"elec_gen_65mw,elec_gen_80mw",unit_min_load,lower_bound,0.4,0,90,1,机组负荷率不低于40%额定功率
+D-001,分时电价响应,soft,电力,peak_hour,外购电价处于高峰时段,elec_purchase,elec_weight_multiplier,coefficient,2.0,0,35,2,高峰时段最大化自发电，减少外购电
+D-002,碳配额预算控制,soft,碳,tight_carbon,月度碳排放>碳配额×90%,"gas_flare_bfg,gas_to_power_bfg",carbon_weight_multiplier,coefficient,1.5,0,40,1,触发减排模式：减少BFG放散，增加煤气发电替代外购
+D-004,余电上网时机,soft,电力,surplus,自发电量>厂内需求 且上网电价>成本,elec_sell,elec_sell,lower_bound,0,0,20,3,最大化上网收益，满足厂内需求前提下
+D-005,LNG外售优先级,soft,LNG,normal,LNG纯度>=99% 且外售价格有效,lng_sale,lng_sale,lower_bound,0,0,30,3,优先满足合同量
+E-001,能源紧缺预案,hard,ALL,emergency,任意主要能源<需求80%,,power_purchase_ratio_max,upper_bound,0,0,100,1,按优先级削减用能：先非核心→辅助→保障主工序

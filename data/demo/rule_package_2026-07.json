@@ -1,0 +1,183 @@
+{
+  "scenario_tags": [
+    "blast_furnace_maintenance",
+    "power_unit_maintenance"
+  ],
+  "hard_constraints": [
+    {
+      "constraint_id": "bf_mtce_M001",
+      "type": "upper_bound",
+      "variable": "BFG_gen_available_ratio",
+      "value": 0.85,
+      "unit": "ratio",
+      "reason": "5#高炉 检修 5天，BFG可用率=0.85",
+      "source": "高炉休风检修，BFG产量下降15%"
+    },
+    {
+      "constraint_id": "pu_mtce_M005",
+      "type": "upper_bound",
+      "variable": "gen_65mw_output",
+      "value": 32.5,
+      "unit": "MW",
+      "reason": "65MW机组 检修 10天，可用率=0.5，出力上限从 65.0MW 降至 32.5MW",
+      "source": "65MW机组年修"
+    },
+    {
+      "constraint_id": "flare_flare_bfg_rate",
+      "type": "upper_bound",
+      "variable": "flare_bfg_rate",
+      "value": 0.02,
+      "unit": "ratio",
+      "reason": "BFG放散率上限 2.0%"
+    },
+    {
+      "constraint_id": "flare_flare_cog_rate",
+      "type": "upper_bound",
+      "variable": "flare_cog_rate",
+      "value": 0.005,
+      "unit": "ratio",
+      "reason": "COG放散率上限 0.5% (原则上不放散)"
+    },
+    {
+      "constraint_id": "flare_flare_ldg_rate",
+      "type": "upper_bound",
+      "variable": "flare_ldg_rate",
+      "value": 0.03,
+      "unit": "ratio",
+      "reason": "LDG放散率上限 3.0%"
+    }
+  ],
+  "soft_penalties": [
+    {
+      "penalty_id": "flare_penalty_bfg",
+      "type": "cost",
+      "item": "gas_flare_bfg",
+      "penalty": 0.07,
+      "unit": "yuan/m³",
+      "reason": "BFG放散环境+碳惩罚"
+    },
+    {
+      "penalty_id": "flare_penalty_ldg",
+      "type": "cost",
+      "item": "gas_flare_ldg",
+      "penalty": 0.05,
+      "unit": "yuan/m³",
+      "reason": "LDG放散环境惩罚"
+    },
+    {
+      "penalty_id": "flare_penalty_cog",
+      "type": "cost",
+      "item": "gas_flare_cog",
+      "penalty": 0.5,
+      "unit": "yuan/m³",
+      "reason": "COG放散严重惩罚 (高价值煤气)"
+    }
+  ],
+  "objective_weights": {
+    "purchase_power_cost": 1.0,
+    "lng_revenue": 1.0,
+    "flare_penalty": 1.0,
+    "gas_to_power_priority": 1.0,
+    "carbon_cost": 1.0
+  },
+  "item_adjustments": {
+    "gas_gen_bfg": {
+      "item_name": "BFG 发生量",
+      "factor": 0.85,
+      "unit": "m³/天",
+      "reason": "高炉检修，BFG相关指标下调至 85%"
+    },
+    "gas_blast_bfg": {
+      "item_name": "高炉自用BFG(热风炉)",
+      "factor": 0.85,
+      "unit": "m³/天",
+      "reason": "高炉检修，BFG相关指标下调至 85%"
+    },
+    "elec_bf": {
+      "item_name": "高炉电耗",
+      "factor": 0.85,
+      "unit": "kWh/天",
+      "reason": "高炉检修，BFG相关指标下调至 85%"
+    }
+  },
+  "post_checks": [
+    {
+      "check_id": "deviation_gas_gen_bfg",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "gas_gen_bfg",
+      "item_name": "BFG发生量",
+      "action": "warn_if_exceeded",
+      "message": "BFG发生量(gas_gen_bfg) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_gas_gen_cog",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "gas_gen_cog",
+      "item_name": "COG发生量",
+      "action": "warn_if_exceeded",
+      "message": "COG发生量(gas_gen_cog) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_gas_gen_ldg",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "gas_gen_ldg",
+      "item_name": "LDG回收量",
+      "action": "warn_if_exceeded",
+      "message": "LDG回收量(gas_gen_ldg) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_elec_gen_total",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "elec_gen_total",
+      "item_name": "自发电量",
+      "action": "warn_if_exceeded",
+      "message": "自发电量(elec_gen_total) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_elec_purchase",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "elec_purchase",
+      "item_name": "外购电量",
+      "action": "warn_if_exceeded",
+      "message": "外购电量(elec_purchase) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_lng_production",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "lng_production",
+      "item_name": "LNG产量",
+      "action": "warn_if_exceeded",
+      "message": "LNG产量(lng_production) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_BFG_to_gen",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "BFG_to_gen",
+      "item_name": "BFG送发电",
+      "action": "warn_if_exceeded",
+      "message": "BFG送发电(BFG_to_gen) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    },
+    {
+      "check_id": "deviation_COG_to_LNG",
+      "type": "deviation_alert",
+      "threshold": 0.2,
+      "item_id": "COG_to_LNG",
+      "item_name": "COG送LNG",
+      "action": "warn_if_exceeded",
+      "message": "COG送LNG(COG_to_LNG) 优化结果偏离历史基准或企业原计划 超过 20%，建议人工确认。"
+    }
+  ],
+  "explanations": [
+    "[blast_furnace_maintenance] 高炉检修 1 台次，BFG发生及相关指标下调至 85%，共调整 3 项 + 1 个硬约束。",
+    "[power_unit_maintenance] 1 台机组检修，已添加硬约束限制出力。",
+    "[flare_control] 已添加 BFG/COG/LDG 放散率上限硬约束和放散惩罚。",
+    "[plan_deviation] 已添加 8 项计划偏离校验 (阈值 20%)，输出时自动触发人工确认。"
+  ]
+}

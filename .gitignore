@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Runtime outputs
+data/demo/output/*
+!data/demo/output/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# Logs and local configuration
+*.log
+.env
+.env.*
+

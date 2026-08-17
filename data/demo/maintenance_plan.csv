@@ -1,0 +1,11 @@
+﻿month,equipment_id,equipment_name,equipment_type,start_date,end_date,days,availability,affected_items,description
+2026-07,M001,5#高炉,高炉,2026-07-01,2026-07-05,5,0.85,"gas_gen_bfg,gas_blast_bfg,elec_bf",高炉休风检修，BFG产量下降15%
+2026-02,M002,6#高炉,高炉,2026-02-10,2026-02-14,5,0.85,"gas_gen_bfg,gas_blast_bfg,elec_bf",高炉休风检修，BFG产量下降15%
+2026-08,M003,1#烧结机,烧结,2026-08-15,2026-08-20,6,0.67,"gas_sinter_cog,elec_sinter",烧结机年修，1台停运
+2026-04,M004,2#烧结机,烧结,2026-04-10,2026-04-14,5,0.67,"gas_sinter_cog,elec_sinter",烧结机中修
+2026-07,M005,65MW机组,发电,2026-07-01,2026-07-10,10,0.5,"elec_gen_65mw,gas_to_power_bfg,gas_to_power_cog",65MW机组年修
+2026-03,M006,80MW机组,发电,2026-03-15,2026-03-20,6,0.5,"elec_gen_80mw,gas_to_power_bfg,gas_to_power_ldg",80MW机组中修
+2026-01,M007,LNG装置,LNG,2026-01-05,2026-01-14,10,0.0,"lng_production,lng_sale",LNG装置年度大修
+2026-06,M008,焦化干熄焦,焦化,2026-06-10,2026-06-12,3,0.67,gas_gen_cog,干熄焦设备检修
+2026-09,M009,1#麦窑,石灰,2026-09-01,2026-09-03,3,0.5,"gas_lime_bfg,gas_lime_cog,gas_lime_ldg",麦窑检修
+2026-05,M010,TRT装置,发电,2026-05-20,2026-05-22,3,0.5,elec_gen_trt,TRT余压发电装置检修
